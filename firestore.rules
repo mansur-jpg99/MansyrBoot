@@ -1,0 +1,290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'arielmansur813@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role in ['super_admin', 'admin', 'operator']
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminProfile(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'displayName', 'email', 'roleLabel', 'timezone', 'notificationsEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'displayName', 'email', 'roleLabel', 'timezone', 'notificationsEnabled', 'createdAt', 'updatedAt'])
+        && data.ownerUid == userId
+        && isValidId(data.ownerUid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 60
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 60
+        && data.notificationsEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBotConfig(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'botName', 'prefix', 'ownerName', 'ownerPhone',
+          'autoReplyEnabled', 'welcomeMessage', 'offHoursMessage',
+          'unknownCommandMessage', 'replyDelayMs', 'maintenanceMode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'botName', 'prefix', 'ownerName', 'ownerPhone',
+          'autoReplyEnabled', 'welcomeMessage', 'offHoursMessage',
+          'unknownCommandMessage', 'replyDelayMs', 'maintenanceMode',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.botName is string && data.botName.size() >= 1 && data.botName.size() <= 80
+        && data.prefix is string && data.prefix.size() >= 1 && data.prefix.size() <= 5
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.ownerPhone is string && data.ownerPhone.size() >= 6 && data.ownerPhone.size() <= 24
+        && data.autoReplyEnabled is bool
+        && data.welcomeMessage is string && data.welcomeMessage.size() <= 1000
+        && data.offHoursMessage is string && data.offHoursMessage.size() <= 1000
+        && data.unknownCommandMessage is string && data.unknownCommandMessage.size() <= 1000
+        && data.replyDelayMs is number && data.replyDelayMs >= 0 && data.replyDelayMs <= 30000
+        && data.maintenanceMode is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWhatsAppConnection(data) {
+      return data.keys().hasAll(['ownerUid', 'label', 'phoneNumber', 'phoneNumberId', 'wabaId', 'status', 'statusNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'label', 'phoneNumber', 'phoneNumberId', 'wabaId', 'status', 'statusNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.phoneNumber is string && data.phoneNumber.size() >= 6 && data.phoneNumber.size() <= 24
+        && data.phoneNumberId is string && data.phoneNumberId.size() >= 1 && data.phoneNumberId.size() <= 64
+        && data.wabaId is string && data.wabaId.size() <= 64
+        && data.status in ['not_configured', 'connected', 'disconnected', 'error']
+        && data.statusNote is string && data.statusNote.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBotFeature(data) {
+      return data.keys().hasAll(['ownerUid', 'command', 'name', 'description', 'category', 'enabled', 'accessScope', 'responseTemplate', 'usageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'command', 'name', 'description', 'category', 'enabled', 'accessScope', 'responseTemplate', 'usageCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.command is string && data.command.size() >= 1 && data.command.size() <= 40 && data.command.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.enabled is bool
+        && data.accessScope in ['all', 'private', 'group', 'owner']
+        && data.responseTemplate is string && data.responseTemplate.size() <= 1500
+        && data.usageCount is number && data.usageCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessageLog(data) {
+      return data.keys().hasAll(['ownerUid', 'connectionId', 'direction', 'chatType', 'senderPhone', 'senderName', 'body', 'commandUsed', 'replyStatus', 'externalMessageId', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'connectionId', 'direction', 'chatType', 'senderPhone', 'senderName', 'body', 'commandUsed', 'replyStatus', 'externalMessageId', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.connectionId is string && data.connectionId.size() >= 1 && data.connectionId.size() <= 128
+        && data.direction in ['incoming', 'outgoing']
+        && data.chatType in ['private', 'group']
+        && data.senderPhone is string && data.senderPhone.size() >= 4 && data.senderPhone.size() <= 32
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.commandUsed is string && data.commandUsed.size() <= 64
+        && data.replyStatus in ['received', 'replied', 'ignored', 'failed']
+        && data.externalMessageId is string && data.externalMessageId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks
+    // -------------------------------------------------------------------------
+    match /test/{testId} {
+      allow get: if testId == 'connection';
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isValidId(adminUid)
+        && isBootstrapAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == adminUid
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminUid)
+        && isBootstrapAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == existing().uid
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'updatedAt']);
+      allow delete: if isValidId(adminUid) && isBootstrapAdmin();
+    }
+
+    match /adminProfiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isAdmin()
+        && isValidAdminProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidAdminProfile(incoming(), existing().ownerUid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'timezone', 'notificationsEnabled', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isBootstrapAdmin();
+    }
+
+    match /botConfigs/{configId} {
+      allow get: if isValidId(configId) && isAdmin();
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isValidId(configId)
+        && isAdmin()
+        && isValidBotConfig(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && isAdmin()
+        && isValidBotConfig(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'botName', 'prefix', 'ownerName', 'ownerPhone',
+            'autoReplyEnabled', 'welcomeMessage', 'offHoursMessage',
+            'unknownCommandMessage', 'replyDelayMs', 'maintenanceMode', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /whatsappConnections/{connectionId} {
+      allow get: if isValidId(connectionId) && isAdmin();
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isValidId(connectionId)
+        && isAdmin()
+        && isValidWhatsAppConnection(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(connectionId)
+        && isAdmin()
+        && isValidWhatsAppConnection(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['label', 'phoneNumber', 'phoneNumberId', 'wabaId', 'status', 'statusNote', 'updatedAt'])
+        );
+      allow delete: if isValidId(connectionId) && isAdmin();
+    }
+
+    match /botFeatures/{featureId} {
+      allow get: if isValidId(featureId) && isAdmin();
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isValidId(featureId)
+        && isAdmin()
+        && isValidBotFeature(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(featureId)
+        && isAdmin()
+        && isValidBotFeature(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['command', 'name', 'description', 'category', 'enabled', 'accessScope', 'responseTemplate', 'usageCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(featureId) && isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isValidId(messageId)
+        && isAdmin()
+        && isValidMessageLog(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isAdmin()
+        && isValidMessageLog(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['replyStatus'])
+        );
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+  }
+}

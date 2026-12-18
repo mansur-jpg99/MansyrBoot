@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar pengguna yang memiliki hak akses admin panel MANSYR BOT.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "operator"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Profil dan preferensi pribadi admin yang login.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "displayName", "email", "roleLabel", "timezone", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "BotConfig": {
+      "title": "BotConfig",
+      "description": "Konfigurasi utama identitas bot, prefix, owner, dan balasan otomatis.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "botName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prefix": { "type": "string", "minLength": 1, "maxLength": 5 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerPhone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "autoReplyEnabled": { "type": "boolean" },
+        "welcomeMessage": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "offHoursMessage": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "unknownCommandMessage": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "replyDelayMs": { "type": "number" },
+        "maintenanceMode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "botName",
+        "prefix",
+        "ownerName",
+        "ownerPhone",
+        "autoReplyEnabled",
+        "welcomeMessage",
+        "offHoursMessage",
+        "unknownCommandMessage",
+        "replyDelayMs",
+        "maintenanceMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WhatsAppConnection": {
+      "title": "WhatsAppConnection",
+      "description": "Konfigurasi koneksi nomor Meta WhatsApp Cloud API.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phoneNumber": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "phoneNumberId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "wabaId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["not_configured", "connected", "disconnected", "error"] },
+        "statusNote": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "label", "phoneNumber", "phoneNumberId", "wabaId", "status", "statusNote", "createdAt", "updatedAt"]
+    },
+    "BotFeature": {
+      "title": "BotFeature",
+      "description": "Daftar perintah dan modul fitur bot WhatsApp beserta pengaturan akses.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "command": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "enabled": { "type": "boolean" },
+        "accessScope": { "type": "string", "enum": ["all", "private", "group", "owner"] },
+        "responseTemplate": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "usageCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "command", "name", "description", "category", "enabled", "accessScope", "responseTemplate", "usageCount", "createdAt", "updatedAt"]
+    },
+    "MessageLog": {
+      "title": "MessageLog",
+      "description": "Riwayat pesan masuk dan balasan bot dari WhatsApp Cloud API.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "connectionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["incoming", "outgoing"] },
+        "chatType": { "type": "string", "enum": ["private", "group"] },
+        "senderPhone": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "commandUsed": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "replyStatus": { "type": "string", "enum": ["received", "replied", "ignored", "failed"] },
+        "externalMessageId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "connectionId", "direction", "chatType", "senderPhone", "senderName", "body", "commandUsed", "replyStatus", "externalMessageId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Hak akses administrator panel MANSYR BOT."
+    },
+    "/adminProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Profil PII masing-masing admin yang terisolasi."
+    },
+    "/botConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/BotConfig" },
+      "description": "Konfigurasi bot global dan pesan otomatis."
+    },
+    "/whatsappConnections/{connectionId}": {
+      "schema": { "$ref": "#/entities/WhatsAppConnection" },
+      "description": "Koneksi nomor Meta WhatsApp Cloud API."
+    },
+    "/botFeatures/{featureId}": {
+      "schema": { "$ref": "#/entities/BotFeature" },
+      "description": "Pengaturan daftar fitur dan izin akses private/grup."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/MessageLog" },
+      "description": "Riwayat pesan masuk dan balasan bot WhatsApp."
+    }
+  }
+}

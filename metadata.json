@@ -1,0 +1,6 @@
+{
+  "name": "MANSYR BOT",
+  "description": "Panel admin WhatsApp Gateway profesional untuk mengelola koneksi WhatsApp Cloud API, konfigurasi bot, fitur perintah, pesan, dan statistik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
